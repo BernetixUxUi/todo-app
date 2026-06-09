@@ -1,0 +1,10 @@
+{
+  "tasks": [
+    {
+      "title": "Utworzyć projekt",
+      "completed": false,
+      "id": "YTDvnYyvu4o"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
