@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   Container,
   Typography,
@@ -6,6 +6,7 @@ import {
   Box,
   Alert,
 } from "@mui/material";
+// framer-motion do płynnych animacji wejścia i wyjścia elementów
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { useTaskStore } from "../store/useTaskStore";
@@ -13,25 +14,39 @@ import { useUIStore } from "../store/useUIStore";
 import TaskCard from "../components/TaskCard";
 import TaskForm from "../components/TaskForm";
 
+// Główny widok aplikacji - Dashboard
 export default function Dashboard() {
+  // Pobranie danych i funkcji z globalnego stanu aplikacji
   const { tasks, isLoading, error, fetchTasks } = useTaskStore();
   const { isDarkMode } = useUIStore();
 
+  // Pobieranie listy zadań przy pierwszym załadowaniu komponentu
   useEffect(() => {
     fetchTasks();
   }, [fetchTasks]);
 
+  // Zapisujemy poprzednią liczbę zadań. Przy pierwszym renderze będzie to obecna długość listy.
+  const prevTaskCount = useRef(tasks.length);
+
+  // Wystrzał konfetti, ale gdy usunięto/zakończono ostatnie zadanie
   useEffect(() => {
-    if (!isLoading && tasks.length === 0) {
+    // Sprawdzamy, czy lista właśnie zmieniła się z pełnej na pustą
+    const isJustEmptied = prevTaskCount.current > 0 && tasks.length === 0;
+
+    if (!isLoading && isJustEmptied) {
       confetti({
         particleCount: 150,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ["#881337", "#be123c", "#e11d48", "#f43f5e"], // Bordowe i rubinowe konfetti
+        colors: ["#881337", "#be123c", "#e11d48", "#f43f5e"],
       });
     }
+
+    // Na koniec zawsze aktualizujemy referencję do aktualnej liczby zadań
+    prevTaskCount.current = tasks.length;
   }, [tasks.length, isLoading]);
 
+  // Formatowanie dzisiejszej daty na język polski
   const today = new Intl.DateTimeFormat("pl-PL", {
     weekday: "long",
     day: "numeric",
@@ -39,7 +54,9 @@ export default function Dashboard() {
   }).format(new Date());
 
   return (
+    // Główny kontener zachowujący marginesy i wyśrodkowanie
     <Container maxWidth="md" sx={{ mt: { xs: 4, md: 8 }, mb: 8 }}>
+      {/* Sekcja nagłówka z powitaniem i bieżącą datą */}
       <Box
         sx={{
           mb: 6,
@@ -50,6 +67,7 @@ export default function Dashboard() {
         }}
       >
         <Typography variant="h3" fontWeight="800" gutterBottom>
+          {/* Tekst z dynamicznym gradientem uzależnionym od trybu ciemny/jasny */}
           <span
             style={{
               background: isDarkMode
@@ -75,14 +93,17 @@ export default function Dashboard() {
         </Typography>
       </Box>
 
+      {/* Formularz dodawania nowego zadania */}
       <TaskForm />
 
+      {/* Wyświetlanie wskaźnika ładowania podczas pobierania danych */}
       {isLoading && (
         <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
           <CircularProgress size={48} thickness={4} sx={{ color: "#881337" }} />
         </Box>
       )}
 
+      {/* Komunikat błędu, jeśli pobieranie zadań się nie powiodło */}
       {error && (
         <Alert
           severity="error"
@@ -93,14 +114,17 @@ export default function Dashboard() {
         </Alert>
       )}
 
+      {/* Właściwa zawartość po załadowaniu (pusta lista lub lista zadań) */}
       {!isLoading && !error && (
         <Box sx={{ mt: 2 }}>
           {tasks.length === 0 ? (
+            // Widok braku zadań (z animacją pojawiania się)
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5 }}
             >
+              {/* Stylizowany panel z efektem "Glassmorphism" (rozmyte tło) */}
               <Box
                 sx={{
                   textAlign: "center",
@@ -130,6 +154,7 @@ export default function Dashboard() {
               </Box>
             </motion.div>
           ) : (
+            // Lista zadań z animacjami dodawania i usuwania (AnimatePresence)
             <Box>
               <AnimatePresence>
                 {tasks.map((task) => (
@@ -137,6 +162,7 @@ export default function Dashboard() {
                     key={task.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
+                    // Animacja zanikania i delikatnego rozmycia przy usuwaniu zadania
                     exit={{ opacity: 0, scale: 0.9, filter: "blur(4px)" }}
                     transition={{ duration: 0.25 }}
                   >
